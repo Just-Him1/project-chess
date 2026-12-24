@@ -1,0 +1,19 @@
+#!/bin/bash
+# Project CHESS launcher: opens the game in its own window. No server, no internet needed.
+RES="$(cd "$(dirname "$0")/../Resources" && pwd)"
+DATA="$HOME/Library/Application Support/ProjectCHESS"
+PAGE="$DATA/index.html"
+
+# Run from a fixed place, so the page keeps working wherever the app itself is stored.
+if ! mkdir -p "$DATA" || ! cp "$RES/index.html" "$PAGE"; then
+  osascript -e 'display alert "Project CHESS" message "The game could not be copied to your Library folder."' >/dev/null 2>&1
+  exit 1
+fi
+
+CHROME="/Applications/Google Chrome.app"
+if [ -d "$CHROME" ]; then
+  URL="file://$(printf '%s' "$PAGE" | sed 's/%/%25/g; s/ /%20/g; s/#/%23/g; s/?/%3F/g')"
+  open -na "$CHROME" --args --app="$URL" --window-size=1060,900
+else
+  open "$PAGE"
+fi

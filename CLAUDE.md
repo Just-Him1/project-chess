@@ -2,10 +2,18 @@
 
 A single-file chess trainer: play bots, get a live coach, work through lessons, aiming at a ~1000 rating. Offline, no accounts, no online play.
 
+## If the user says "install this"
+Mac only. On another system, point them to https://just-him1.github.io/project-chess/ instead.
+1. If the repo isn't here yet, clone https://github.com/Just-Him1/project-chess and work inside it.
+2. Run `bash packaging/build_app.sh`.
+3. Run `mkdir -p ~/Applications && ditto "dist/Project CHESS.app" ~/Applications/"Project CHESS.app"`.
+4. Run `open ~/Applications/"Project CHESS.app"` and tell the user where the app is.
+Built locally, the app does not trigger the macOS "can't verify" warning. No keys, logins or admin rights are needed.
 
 ## Layout
 - `index.html` - the whole app (HTML, CSS, JS in one file, zero dependencies, no build step). This is the current version (v2).
 - `tests/test_engine.js` - engine and lesson tests. Run `node tests/test_engine.js` after any engine change.
+- `packaging/` - Mac app: launcher script, Info.plist (holds the version), icon and `build_app.sh`. The launcher copies `index.html` to `~/Library/Application Support/ProjectCHESS` and opens it, in a Chrome app window if Chrome is installed.
 - `docs/screenshots/` - images used by the README.
 - `archive/v1-chessjs.html` - the first build (chess.js from a CDN, glyph pieces, count-up move timer). Kept for reference only. It was laggy; do not develop it further.
 
@@ -41,4 +49,4 @@ A single-file chess trainer: play bots, get a live coach, work through lessons, 
 - Each game is rated once (`G.rated`), even if the player undoes a finished game.
 
 ## Publishing
-GitHub Pages serves `index.html` from the root of the main branch.
+GitHub Pages serves `index.html` from the root of the main branch, so a push to main updates the website. App users only get changes from a new release: raise both version values in `packaging/Info.plist`, update the zip name in the README, run `bash packaging/build_app.sh --zip`, and attach the zip to the release.
