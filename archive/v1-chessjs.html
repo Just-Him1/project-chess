@@ -1,0 +1,88 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Project C.H.E.S.S.</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
+<style>
+:root{--bg:#f4f1ea;--tx:#1d1d1b;--cd:#fff;--bd:#d8d3c6;--l:#ecd9b0;--d:#b58863;--ac:#c0392b;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#151515;--tx:#eee;--cd:#222;--bd:#3a3a3a}}
+:root[data-theme="dark"]{--bg:#151515;--tx:#eee;--cd:#222;--bd:#3a3a3a}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 system-ui,sans-serif}
+.wrap{display:flex;flex-wrap:wrap;gap:16px;padding:14px;max-width:1000px;margin:auto}
+.bw{flex:1 1 340px;max-width:520px}.pn{flex:1 1 300px}
+h1{font-size:18px;margin:0 0 8px;letter-spacing:.08em}
+.board{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));grid-template-rows:repeat(8,minmax(0,1fr));width:100%;aspect-ratio:1;border:2px solid var(--bd);border-radius:4px;overflow:hidden}
+.tm{display:flex;gap:14px;align-items:baseline;margin-top:6px;font-variant-numeric:tabular-nums}.tm b{font-size:22px}.late{color:var(--ac)}.sq{min-width:0;min-height:0;line-height:1;display:flex;align-items:center;justify-content:center;font-size:clamp(26px,8.4vw,50px);cursor:pointer;position:relative;user-select:none}
+.l{background:var(--l)}.d{background:var(--d)}.lm{background:#cdd26a!important}.s{box-shadow:inset 0 0 0 4px #e0b100}.h{box-shadow:inset 0 0 0 4px #2f7de1}
+.w{color:#fff;text-shadow:0 0 2px #000,0 0 2px #000,0 0 3px #000}.k{color:#111}
+.t::after{content:"";position:absolute;width:28%;height:28%;border-radius:50%;background:rgba(0,0,0,.28)}
+.card{background:var(--cd);border:1px solid var(--bd);border-radius:8px;padding:10px;margin-bottom:10px}
+button,select{font:inherit;padding:6px 10px;border-radius:6px;border:1px solid var(--bd);background:var(--cd);color:var(--tx);cursor:pointer}
+button:hover{border-color:var(--ac)}.row{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+.bar{height:10px;background:var(--bd);border-radius:5px;overflow:hidden}.bar i{display:block;height:100%;background:var(--ac)}
+.ls{display:flex;justify-content:space-between;padding:6px 4px;border-bottom:1px solid var(--bd);cursor:pointer}.ls:hover{color:var(--ac)}
+#log{max-height:240px;overflow:auto}.m{padding:5px 8px;margin-bottom:5px;border-left:3px solid var(--bd);font-size:14px}.ok{border-color:#2e9e4f}.bad{border-color:var(--ac)}
+small{opacity:.75}
+</style></head><body><div class="wrap">
+<div class="bw"><h1>PROJECT C.H.E.S.S.</h1><div id="board" class="board"></div><div id="mode" style="margin-top:6px"><small></small></div><div class="tm"><b id="tm">0.0s</b><small id="tinfo"></small></div></div>
+<div class="pn">
+<div class="card"><b>Rating estimate: <span id="rt"></span></b> <small>→ goal 1000</small><div class="bar" style="margin-top:6px"><i id="rb"></i></div></div>
+<div class="card"><div class="row"><select id="lv"><option value="1">Bot ~400</option><option value="2">Bot ~600</option><option value="3">Bot ~800</option><option value="4">Bot ~1000</option><option value="5">Bot ~1200 (slow)</option></select><button onclick="newGame('w')">New: White</button><button onclick="newGame('b')">New: Black</button></div>
+<div class="row"><button onclick="hintBtn()">Hint</button><select id="lim"><option value="0">Move limit: off</option><option value="15">15s / move</option><option value="30" selected>30s / move</option><option value="60">60s / move</option></select><button onclick="undoBtn()">Undo</button></div>
+<small><b>Before every move:</b> 1) What did they just move/threaten? 2) Any free pieces (theirs or mine)? 3) Is the square I'm moving to safe? 4) Checks, captures, threats — in that order.</small></div>
+<div class="card"><b>Training path</b><div id="path"></div></div>
+<div class="card"><b>Coach</b><div id="log"></div></div>
+</div></div>
+<script>
+const U={p:'♟',n:'♞',b:'♝',r:'♜',q:'♛',k:'♚'},V={p:100,n:320,b:330,r:500,q:900,k:0},RT=[400,600,800,1000,1200];
+const LS=[
+{id:1,t:'Free pieces',fen:'4k3/8/8/3q4/4P3/8/8/4K3 w - - 0 1',sol:'e4d5',x:'Values: pawn 1, knight/bishop 3, rook 5, queen 9. Always ask: what is undefended? Win the queen.',hint:'Something of Black is hanging to a pawn.',win:'A pawn eats a queen. Efficient.'},
+{id:2,t:'Knight fork',fen:'r3k3/8/8/1N6/8/8/8/4K3 w - - 0 1',sol:'b5c7',x:'A fork attacks two pieces at once. Knights are the masters of it.',hint:'Find a square that checks the king and hits the rook.',win:'Check, and the rook falls next.'},
+{id:3,t:'Back-rank mate',fen:'6k1/5ppp/8/8/8/8/5PPP/4R1K1 w - - 0 1',sol:'e1e8',x:'A king trapped behind its own pawns is a gift. Also: give your own king a "luft" square.',hint:'Slide the rook to the back rank.',win:'Mate. His pawns were accomplices.'},
+{id:4,t:'Two-rook mate',fen:'7k/R7/8/8/8/8/1R6/4K3 w - - 0 1',sol:'b2b8',x:'The ladder: one rook cuts a rank, the other delivers check on the next.',hint:'One rook already seals rank 7.',win:'Ladder mate. Learn this one cold.'},
+{id:5,t:"Scholar's mate pattern",fen:'r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq - 0 1',sol:'h5f7',x:"f7 is Black's weakest square early. Defend it yourself (…Nf6, …g6, …Qe7) so nobody does this to you.",hint:'Queen and bishop both aim at f7.',win:'Four-move mate. Now never fall for it.'}];
+let g=new Chess(),me='w',mode='play',sel=null,last=null,hint=null,busy=false,over=false,pz=null,best=null;
+let P={r:400,done:{},g:0};try{P=Object.assign(P,JSON.parse(localStorage.getItem('chess')||'{}'))}catch(e){}
+const save=()=>{try{localStorage.setItem('chess',JSON.stringify(P))}catch(e){}},$=i=>document.getElementById(i);
+const say=(h,c)=>{const d=document.createElement('div');d.className='m '+(c||'');d.innerHTML=h;$('log').prepend(d)};
+function ev(c){let s=0;c.board().forEach((r,i)=>r.forEach((p,j)=>{if(p){let v=V[p.type],ce=7-Math.abs(7-2*j)/1-Math.abs(7-2*i)/1;ce=(7-Math.abs(7-2*j)+7-Math.abs(7-2*i))/2;v+=ce*(p.type=='p'?4:(p.type=='n'||p.type=='b')?6:p.type=='k'?0:1);if(p.type=='p')v+=(p.color=='w'?6-i:i-1)*5;s+=p.color=='w'?v:-v}}));return s}
+function search(c,d,a,b){if(c.in_checkmate())return c.turn()=='w'?-99999-d:99999+d;if(c.in_draw())return 0;if(d<=0)return ev(c);
+const ms=c.moves({verbose:true});ms.sort((x,y)=>(y.captured?1:0)-(x.captured?1:0));
+if(c.turn()=='w'){let v=-1e9;for(const m of ms){c.move(m.san);v=Math.max(v,search(c,d-1,a,b));c.undo();a=Math.max(a,v);if(a>=b)break}return v}
+let v=1e9;for(const m of ms){c.move(m.san);v=Math.min(v,search(c,d-1,a,b));c.undo();b=Math.min(b,v);if(a>=b)break}return v}
+function render(){const b=$('board');b.innerHTML='';const bd=g.board(),fl=me=='b'&&mode=='play'||pz&&mode=='puzzle'&&pz.fen.split(' ')[1]=='b';
+const tg=sel?g.moves({verbose:true}).filter(m=>m.from==sel).map(m=>m.to):[];
+for(let a=0;a<8;a++)for(let c=0;c<8;c++){const i=fl?7-a:a,j=fl?7-c:c,sq='abcdefgh'[j]+(8-i),p=bd[i][j],d=document.createElement('div');
+d.className='sq '+((i+j)%2?'d':'l')+(sq==sel?' s':'')+(last&&(sq==last[0]||sq==last[1])?' lm':'')+(hint&&(sq==hint[0]||sq==hint[1])?' h':'')+(tg.includes(sq)?' t':'');
+if(p){const s=document.createElement('span');s.className=p.color=='w'?'w':'k';s.textContent=U[p.type];d.appendChild(s)}
+d.onclick=()=>click(sq);b.appendChild(d)}
+$('rt').textContent=P.r;$('rb').style.width=Math.max(0,Math.min(100,(P.r-400)/6))+'%';
+$('mode').firstChild.textContent=mode=='puzzle'?'Puzzle: '+pz.t+' — find the best move.':'Playing vs bot. You are '+(me=='w'?'White':'Black')+'.';
+$('path').innerHTML=LS.map(l=>`<div class="ls" onclick="lesson(${l.id})"><span>${l.id}. ${l.t}</span><span>${P.done[l.id]?'✅':'▶'}</span></div>`).join('')+`<div class="ls" onclick="newGame(me)"><span>Beat the bots (ratings up to 1000+)</span><span>♟</span></div>`}
+function click(sq){if(busy||over)return;const t=g.turn();if(mode=='play'&&t!=me)return;
+if(sel){const m=g.moves({verbose:true}).find(m=>m.from==sel&&m.to==sq);if(m)return play(m)}
+const p=g.get(sq);sel=p&&p.color==t?sq:null;hint=null;render()}
+function bestFor(c){const sg=c.turn()=='w'?1:-1;let r=[];c.moves({verbose:true}).forEach(m=>{c.move(m.san);r.push({m,s:sg*search(c,2,-1e9,1e9)});c.undo()});r.sort((a,b)=>b.s-a.s);return r}
+function play(m){sel=null;hint=null;
+if(mode=='puzzle'){if(m.from+m.to==pz.sol){g.move(m.san);last=[m.from,m.to];P.done[pz.id]=1;save();say('✅ '+pz.win,'ok');over=true}else say('Not that one. '+pz.hint,'bad');render();return}
+lastT=(Date.now()-t0)/1000;ts.push(lastT);const all=bestFor(g),cur=all.find(x=>x.m.san==m.san),bst=all[0],loss=bst.s-cur.s;
+g.move(m.san);last=[m.from,m.to];render();
+if(g.game_over()){end();return}
+if(loss<40)say('Solid. '+m.san+' is fine.','ok');
+else if(loss<150)say(`Inaccuracy: ${m.san}. Stronger was <b>${bst.m.san}</b>.`,'bad');
+else{say(`${loss>=300?'Blunder':'Mistake'}: ${m.san} costs about ${Math.round(loss/100)} pawn(s). Better: <b>${bst.m.san}</b>. Run the checklist — what can they capture? <button onclick="undoBtn()">Take it back</button>`,'bad')}
+busy=true;render();setTimeout(bot,200)}
+function bot(){const lv=+$('lv').value,ms=g.moves({verbose:true}),sg=g.turn()=='w'?1:-1,D=[1,1,2,2,3][lv-1],R=[.35,.15,.1,.04,0][lv-1];let pk,bs=-1e9;
+if(Math.random()<R)pk=ms[Math.random()*ms.length|0];else ms.forEach(m=>{g.move(m.san);const s=sg*search(g,D-1,-1e9,1e9)+Math.random()*(lv<3?60:10);g.undo();if(s>bs){bs=s;pk=m}});
+g.move(pk.san);last=[pk.from,pk.to];busy=false;render();end()}
+function end(){if(!g.game_over())return;over=true;let r,s;if(g.in_checkmate()){const w=g.turn()!=me;r=w?'Checkmate — you win!':'Checkmate — the bot wins.';s=w?1:0}else{r='Draw.';s=.5}
+const R=RT[$('lv').value-1],E=1/(1+Math.pow(10,(R-P.r)/400));P.r=Math.max(100,Math.round(P.r+40*(s-E)));P.g++;save();say('<b>'+r+'</b> Rating estimate now '+P.r+'.','ok');render()}
+function newGame(c){me=c;mode='play';pz=null;g=new Chess();sel=last=hint=null;over=busy=false;render();if(c=='b'){busy=true;setTimeout(bot,200)}say('New game. Checklist first, heroics second.')}
+function lesson(id){pz=LS.find(l=>l.id==id);mode='puzzle';g=new Chess(pz.fen);sel=last=hint=null;over=busy=false;say('<b>'+pz.t+'</b>: '+pz.x);render()}
+function hintBtn(){if(over||busy)return;if(mode=='puzzle'){hint=[pz.sol.slice(0,2),pz.sol.slice(2,4)]}else{if(g.turn()!=me)return;const b=bestFor(g)[0].m;hint=[b.from,b.to]}render()}
+function undoBtn(){if(mode!='play'||busy)return;g.undo();if(g.turn()!=me)g.undo();over=false;last=hint=sel=null;render()}
+let t0=Date.now(),lastT=0,ts=[],tkey='',warned=false;
+setInterval(()=>{const k=g.fen()+mode+(pz?pz.id:0)+over;if(k!==tkey){tkey=k;t0=Date.now();warned=false}
+const el=$('tm'),act=!over&&!busy&&(mode=='puzzle'||g.turn()==me),lim=+$('lim').value;
+if(act){const s=(Date.now()-t0)/1000;el.textContent=s.toFixed(1)+'s';const late=lim&&s>lim;el.className=late?'late':'';if(late&&!warned){warned=true;say('Over '+lim+'s on one move. In a real game your clock is bleeding. Pick the best candidate and commit.','bad')}}
+else if(busy)el.textContent='Bot thinking…';
+$('tinfo').textContent=ts.length?'Last: '+lastT.toFixed(1)+'s · Avg: '+(ts.reduce((a,b)=>a+b,0)/ts.length).toFixed(1)+'s':''},200);
+render();say('Welcome back. Start with lesson 1, then spar with the bots. Rating estimates move as you win.');
+</script></body></html>
