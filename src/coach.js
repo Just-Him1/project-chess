@@ -77,6 +77,8 @@ const Coach = (() => {
     }
     E.un(); const better = bs !== san ? ` **${bs}** was better${missM ? `: it ${missM}` : ''}.` : '';
     const mate = before.lines[0].cp > MB; if (kind === 'other' && (mate || /^(wins|forks|skewers|uncovers)/.test(missM))) kind = 'missed'; const head = { inaccuracy: `${name} is a little loose`, mistake: `${name} is a mistake`, blunder: `${name} is a blunder`, miss: `${name} misses a chance` }[j.cls];
+    // the verdict is shown as a headline, so the sentence goes straight to the reason
+    if (why.startsWith('it ')) return `${name} ${why.slice(3)}.` + (mate ? ` **${bs}** ${mateIn(before.lines[0].cp) === 1 ? 'was checkmate' : `forces mate in ${mateIn(before.lines[0].cp)}`}.` : better);
     return head + (why ? `: ${why}.` : '.') + (mate ? ` **${bs}** ${mateIn(before.lines[0].cp) === 1 ? 'was checkmate' : `forces mate in ${mateIn(before.lines[0].cp)}`}.` : better);
   }
   // Things to notice before moving: what is the opponent threatening?

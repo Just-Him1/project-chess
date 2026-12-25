@@ -1,22 +1,25 @@
 # Project C.H.E.S.S.
 
-A free chess trainer that runs entirely in your browser. Play twelve bots with real personalities, get coached on every move, and find out exactly what is costing you games.
+A free chess trainer that runs entirely in your browser. Play twelve opponents with their own styles, get coached on every move, and find out exactly what is costing you games.
 
 **[Play it now in your browser](https://just-him1.github.io/project-chess/)**, or see [three ways to play](#three-ways-to-play).
 
 ![Home screen with your next opponent, rating and daily training](docs/screenshots/home.png)
 
 ## Features
-- **Twelve bots**, from Pip the mouse (about 250) to Max, the full engine. Each has its own style, favourite openings and opinions about your moves.
+- **Twelve opponents**, from Sam, who learned two weeks ago (about 250), to the full engine. Each has a playing style and favourite openings, several inspired by famous players. You can give any of them your own name and photo, saved only on your device.
 - **Live coach** that grades every move, explains in plain words what went wrong, and offers a take-back on blunders
 - **Game review** with accuracy, an evaluation graph, key moments and a "fix my mistakes" replay
 - **Insights** that show what costs you the most points and where to train it
+- **Weak spot map**: the squares where your mistakes get punished most
+- **Puzzle road**: 100 levels to climb, with a boss every tenth
+- **Tournaments**: three knockout events against the bots
 - **Puzzles**: rated training, a puzzle of the day, single themes and Puzzle Rush. Puzzles you miss come back on a schedule until they stick.
 - **Lessons** from how the pieces move to the Greek gift, plus endgame drills against a tough defender
 - **Openings**: sixteen to learn and play from memory
 - **Famous games** where you guess the winner's moves
 - **Analysis board** with engine lines, side lines, an opening book, position setup, and PGN and FEN import (chess.com and Lichess exports work)
-- Clocks, premoves, two players on one screen, eight board colours, four piece styles, light and dark mode, full keyboard control
+- Clocks, premoves, two players on one screen, six board colours, five piece styles, light and dark mode, full keyboard control
 - No accounts, no ads, no server. It works offline and your progress stays on your device.
 
 ![The coach explaining a blunder](docs/screenshots/coach.png)
@@ -33,7 +36,7 @@ Open **https://just-him1.github.io/project-chess/** on any phone or computer. No
 
 ### Option 2: Download the Mac app
 
-1. Go to the [latest release](../../releases/latest) and download `ProjectCHESS-Mac-2.0.zip`.
+1. Go to the [latest release](../../releases/latest) and download `ProjectCHESS-Mac-3.0.zip`.
 2. Double-click the zip, then drag **Project CHESS** into your Applications folder.
 3. Follow **First open** below. The app is not signed with an Apple developer certificate, so macOS blocks it the first time.
 
@@ -61,7 +64,7 @@ To uninstall, delete the app and the folder `~/Library/Application Support/Proje
 ## Layout
 - `index.html` - the whole app in one file, built from `src/`
 - `src/` - the source code
-- `tools/` - `node tools/build.js` rebuilds `index.html`; the others make puzzles and test the bots
+- `tools/` - `node tools/build.js` rebuilds `index.html`; `tools/art/` renders the 3D piece set; the others make puzzles and test the bots
 - `tests/test_engine.js` - checks the rules, engine, bots, lessons, openings and puzzles: `node tests/test_engine.js`
 - `packaging/` - builds the Mac app: `bash packaging/build_app.sh`
 - `archive/v1-chessjs.html` - the first prototype, kept for reference

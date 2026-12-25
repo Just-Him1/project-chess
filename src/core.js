@@ -13,19 +13,20 @@ const E = createEngine(14), M = createMotifs(E), sq = E.sqi, sn = E.sqn;
 
 // ---------- saved data ----------
 const Store = (() => {
-  const KEY = 'chess2', fresh = () => ({ v: 2, rating: 400, goal: 1000, peak: 400, hist: [], pz: { r: 600, n: 0, ok: 0, streak: 0, best: 0, seen: {}, miss: [], due: {}, daily: {}, rush: {}, hist: [] }, beat: {}, steps: {}, drills: {}, lines: {}, lineDue: {}, masters: {}, vision: 0, day: { d: '', games: 0, pz: 0 }, games: [], days: {}, badges: {}, reviews: 0, live: null, set: { theme: 'auto', board: 'harbour', pieces: 'studio', sound: true, coach: true, evalbar: true, coords: true, dots: true, anim: true, autoq: false, name: 'You' }, last: { bot: '', color: 'w', tc: '0' } });
+  const KEY = 'chess2', fresh = () => ({ v: 2, look: 4, road: 0, cup: null, cups: {}, custom: {}, rating: 400, goal: 1000, peak: 400, hist: [], pz: { r: 600, n: 0, ok: 0, streak: 0, best: 0, seen: {}, miss: [], due: {}, daily: {}, rush: {}, hist: [] }, beat: {}, steps: {}, drills: {}, lines: {}, lineDue: {}, masters: {}, vision: 0, day: { d: '', games: 0, pz: 0 }, games: [], days: {}, badges: {}, reviews: 0, live: null, set: { theme: 'auto', board: 'teal', pieces: 'flat', sound: true, coach: true, evalbar: true, coords: true, dots: true, anim: true, autoq: false, name: 'You' }, last: { bot: '', color: 'w', tc: '0' } });
   const merge = (a, b) => { for (const k in b) if (b[k] && a[k] && typeof b[k] === 'object' && typeof a[k] === 'object' && !Array.isArray(b[k])) merge(a[k], b[k]); else if (b[k] !== undefined) a[k] = b[k]; return a; };
+  const modern = (d, o) => { const v = o.look || 0, s = d.set; if (v < 4) { d.look = 4; if (s.board === (v ? 'club' : 'harbour')) s.board = 'teal'; if (s.pieces === (v ? 'club' : 'studio')) s.pieces = 'flat'; } return d; }; // move people off old default looks, keep real choices
   let d = fresh(), ok = true, isNew = true;
   try {
     const raw = localStorage.getItem(KEY);
-    if (raw) { d = merge(d, JSON.parse(raw)); isNew = false; }
+    if (raw) { const o = JSON.parse(raw); d = modern(merge(d, o), o); isNew = false; }
     else { // bring progress over from version 1 (its data is left untouched)
       const o = JSON.parse(localStorage.getItem('chess') || 'null');
       if (o) { isNew = false; d.rating = d.peak = clamp(o.r | 0 || 400, 100, 3000); d.hist.push([Date.now(), d.rating]); const ids = ['biscuit', 'clover', 'otto', 'maple', 'bruno']; for (const k in o.beat || {}) if (ids[k - 1]) d.beat[ids[k - 1]] = 1; COURSES.forEach(c => c.steps.forEach((s, i) => { if (s.old && (o.done || {})[s.old]) (d.steps[c.id] = d.steps[c.id] || {})[i] = 1; })); d.moved = 1; }
     }
   } catch (e) { ok = false; }
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(d)); } catch (e) { if (d.games.length > 20) { d.games.length = 20; try { localStorage.setItem(KEY, JSON.stringify(d)); } catch (e2) { ok = false; } } else ok = false; } };
-  return { get d() { return d; }, save, isNew, get ok() { return ok; }, export: () => JSON.stringify(d), import(t) { const o = JSON.parse(t); if (!o || typeof o !== 'object' || typeof o.rating !== 'number' || !o.pz || !Array.isArray(o.games)) throw new Error('This is not a Project C.H.E.S.S. backup.'); d = merge(fresh(), o); save(); }, reset() { d = fresh(); save(); } };
+  return { get d() { return d; }, save, isNew, get ok() { return ok; }, export: () => JSON.stringify(d), import(t) { const o = JSON.parse(t); if (!o || typeof o !== 'object' || typeof o.rating !== 'number' || !o.pz || !Array.isArray(o.games)) throw new Error('This is not a Project C.H.E.S.S. backup.'); d = modern(merge(fresh(), o), o); save(); }, reset() { d = fresh(); save(); } };
 })();
 const D = () => Store.d, setg = () => Store.d.set;
 function activity(n) { const t = today(), d = D(); d.days[t] = (d.days[t] || 0) + (n || 1); const s = dayStreak(); if (s >= 3) badge('streak3'); if (s >= 7) badge('streak7'); Store.save(); }
@@ -36,7 +37,7 @@ const GAPS = [1, 3, 7, 16, 35], addDays = n => { const x = new Date(); x.setDate
 const duePuzzles = () => { const p = D().pz, t = today(); return p.miss.filter(i => PZ_BY[i] && (!p.due[i] || p.due[i][1] <= t)); };
 const dueLines = () => { const d = D(), t = today(); return LINES.filter(l => d.lines[l.id] === 2 && d.lineDue[l.id] && d.lineDue[l.id][1] <= t); };
 function dayStreak() { const d = D().days, x = new Date(); let n = 0; if (!d[today(x)]) x.setDate(x.getDate() - 1); while (d[today(x)]) { n++; x.setDate(x.getDate() - 1); } return n; }
-function badge(id) { const d = D(); if (d.badges[id]) return; d.badges[id] = Date.now(); Store.save(); const b = BADGES.find(b => b[0] === id); if (b) toast(`<b>Badge earned: ${esc(b[1])}</b><br>${esc(b[2])}`, b[3]); }
+function badge(id) { const d = D(); if (d.badges[id]) return; d.badges[id] = Date.now(); Store.save(); const b = BADGES.find(b => b[0] === id); if (b) toast(`<b>Milestone: ${esc(b[1])}</b><br>${esc(b[2])}`, b[3]); }
 
 // ---------- toasts and dialogs ----------
 function toast(html, icon) { const t = document.createElement('div'); t.className = 'toast'; t.innerHTML = (icon ? ic(icon) : '') + '<div>' + html + '</div>'; $('#toasts').append(t); setTimeout(() => t.classList.add('out'), 3800); setTimeout(() => t.remove(), 4200); }
@@ -89,7 +90,7 @@ const Brain = (() => {
 // ---------- scores ----------
 const MB = 29000, isMate = cp => Math.abs(cp) > MB, mateIn = cp => Math.ceil((30000 - Math.abs(cp)) / 2);
 const winPct = cp => 100 / (1 + Math.exp(-0.00368208 * clamp(cp, -1200, 1200)));
-const fmt = cp => isMate(cp) ? (cp < 0 ? '-' : '') + 'M' + mateIn(cp) : (cp > 0 ? '+' : cp < 0 ? '−' : '') + (Math.abs(cp) / 100).toFixed(1);
+const fmt = cp => isMate(cp) ? (cp < 0 ? '-' : '') + 'M' + mateIn(cp) : (cp >= 5 ? '+' : cp <= -5 ? '−' : '') + (Math.abs(cp) / 100).toFixed(1);
 const moveAcc = drop => clamp(103.1668 * Math.exp(-0.04354 * drop) - 3.1669, 0, 100);
 
 // ---------- openings ----------
