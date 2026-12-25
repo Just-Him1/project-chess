@@ -13,7 +13,7 @@ fi
 CHROME="/Applications/Google Chrome.app"
 if [ -d "$CHROME" ]; then
   URL="file://$(printf '%s' "$PAGE" | sed 's/%/%25/g; s/ /%20/g; s/#/%23/g; s/?/%3F/g')"
-  open -na "$CHROME" --args --app="$URL" --window-size=1060,900
+  open -na "$CHROME" --args --app="$URL" --window-size=1340,900
 else
   open "$PAGE"
 fi

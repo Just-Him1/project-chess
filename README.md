@@ -1,23 +1,29 @@
 # Project C.H.E.S.S.
 
-A free chess trainer that runs entirely in your browser. Play against bots from roughly 400 to 1200, get coaching on every move, and work toward a 1000 rating.
+A free chess trainer that runs entirely in your browser. Play twelve bots with real personalities, get coached on every move, and find out exactly what is costing you games.
 
 **[Play it now in your browser](https://just-him1.github.io/project-chess/)**, or see [three ways to play](#three-ways-to-play).
 
-![A game against a bot](docs/screenshots/game.png)
+![Home screen with your next opponent, rating and daily training](docs/screenshots/home.png)
 
 ## Features
-- Five bot levels, with an Elo-style rating estimate that moves as you win and lose
-- Live coach: grades every move (Best, Good, Inaccuracy, Mistake, Blunder), shows what was better, and offers a take-back on blunders
-- Two-step hints, an evaluation bar and a game accuracy score
-- Five starter lessons: free pieces, forks, back-rank mate, ladder mate, Scholar's mate
-- 10-minute game clock
-- Full rules: castling, en passant, promotion, check, mate, stalemate, repetition and the 50-move rule
-- No accounts, no ads, no server. Your progress is saved in your browser.
+- **Twelve bots**, from Pip the mouse (about 250) to Max, the full engine. Each has its own style, favourite openings and opinions about your moves.
+- **Live coach** that grades every move, explains in plain words what went wrong, and offers a take-back on blunders
+- **Game review** with accuracy, an evaluation graph, key moments and a "fix my mistakes" replay
+- **Insights** that show what costs you the most points and where to train it
+- **Puzzles**: rated training, a puzzle of the day, single themes and Puzzle Rush. Puzzles you miss come back on a schedule until they stick.
+- **Lessons** from how the pieces move to the Greek gift, plus endgame drills against a tough defender
+- **Openings**: sixteen to learn and play from memory
+- **Famous games** where you guess the winner's moves
+- **Analysis board** with engine lines, side lines, an opening book, position setup, and PGN and FEN import (chess.com and Lichess exports work)
+- Clocks, premoves, two players on one screen, eight board colours, four piece styles, light and dark mode, full keyboard control
+- No accounts, no ads, no server. It works offline and your progress stays on your device.
 
 ![The coach explaining a blunder](docs/screenshots/coach.png)
 
-![A knight fork lesson](docs/screenshots/lesson.png)
+![Game review with accuracy and an evaluation graph](docs/screenshots/review.png)
+
+![Choosing an opponent](docs/screenshots/bots.png)
 
 ## Three ways to play
 
@@ -27,7 +33,7 @@ Open **https://just-him1.github.io/project-chess/** on any phone or computer. No
 
 ### Option 2: Download the Mac app
 
-1. Go to the [latest release](../../releases/latest) and download `ProjectCHESS-Mac-1.1.zip`.
+1. Go to the [latest release](../../releases/latest) and download `ProjectCHESS-Mac-2.0.zip`.
 2. Double-click the zip, then drag **Project CHESS** into your Applications folder.
 3. Follow **First open** below. The app is not signed with an Apple developer certificate, so macOS blocks it the first time.
 
@@ -53,14 +59,16 @@ The wording differs a little between macOS versions.
 To uninstall, delete the app and the folder `~/Library/Application Support/ProjectCHESS`.
 
 ## Layout
-- `index.html` - the whole app
-- `archive/v1-chessjs.html` - the first prototype, kept for reference
+- `index.html` - the whole app in one file, built from `src/`
+- `src/` - the source code
+- `tools/` - `node tools/build.js` rebuilds `index.html`; the others make puzzles and test the bots
+- `tests/test_engine.js` - checks the rules, engine, bots, lessons, openings and puzzles: `node tests/test_engine.js`
 - `packaging/` - builds the Mac app: `bash packaging/build_app.sh`
-- `tests/test_engine.js` - engine tests: `node tests/test_engine.js`
+- `archive/v1-chessjs.html` - the first prototype, kept for reference
 - `CLAUDE.md` - notes for working on the project with Claude Code
 
-## Status
-Early. Bot ratings are approximate, and there are only a few lessons so far. Pawns always promote to a queen.
+## Good to know
+Bot and puzzle ratings are estimates and will not match chess.com or Lichess exactly.
 
 ## License
 MIT. Built with Claude.

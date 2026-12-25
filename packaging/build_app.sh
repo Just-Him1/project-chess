@@ -10,8 +10,9 @@ rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp packaging/Info.plist "$APP/Contents/Info.plist"
 cp packaging/ProjectCHESS "$APP/Contents/MacOS/ProjectCHESS"
-chmod +x "$APP/Contents/MacOS/ProjectCHESS"
 cp packaging/AppIcon.icns index.html "$APP/Contents/Resources/"
+chmod -R u=rwX,go=rX "$APP"   # any user on the Mac can run it
+chmod 755 "$APP/Contents/MacOS/ProjectCHESS"
 echo "Built $APP (version $VERSION)"
 if [ "${1:-}" = "--zip" ]; then
   ZIP="ProjectCHESS-Mac-$VERSION.zip"

@@ -1,6 +1,6 @@
 # Project C.H.E.S.S.
 
-A single-file chess trainer: play bots, get a live coach, work through lessons, aiming at a ~1000 rating. Offline, no accounts, no online play.
+A chess trainer that runs entirely in the browser: bots with personalities, a live coach, game review, puzzles, lessons, openings and an analysis board. Offline, no accounts, no online play.
 
 ## If the user says "install this"
 Mac only. On another system, point them to https://just-him1.github.io/project-chess/ instead.
@@ -11,42 +11,44 @@ Mac only. On another system, point them to https://just-him1.github.io/project-c
 Built locally, the app does not trigger the macOS "can't verify" warning. No keys, logins or admin rights are needed.
 
 ## Layout
-- `index.html` - the whole app (HTML, CSS, JS in one file, zero dependencies, no build step). This is the current version (v2).
-- `tests/test_engine.js` - engine and lesson tests. Run `node tests/test_engine.js` after any engine change.
+- `index.html` - the whole app in one file, **built** from `src/`. Never edit it by hand: change `src/`, then run `node tools/build.js`.
+- `src/` - the source, joined in this order:
+  - `engine.js` rules, search, evaluation, notation (also runs inside Web Workers) · `motifs.js` finds forks, pins, skewers, loose pieces · `bot.js` how each bot picks a move
+  - `art.js` pieces, bot portraits, icons (all original inline SVG) · `data.js` bots, openings, lessons, drills, opening trainer, famous games, badges · `puzzles.txt` the puzzle set
+  - `core.js` helpers, saved data, sound, workers, opening lookup, PGN · `coach.js` grades moves and writes the explanations · `board.js` the board
+  - `play.js` choosing a bot, live games, drills · `puzzles_ui.js` · `learn.js` · `review.js` game review and analysis board · `app.js` home, profile, settings, navigation
+  - `style.css`, `index.src.html` (page shell)
+- `tests/test_engine.js` - rules, search, bots, every lesson, opening and puzzle, and that `index.html` matches `src/`. Run `node tests/test_engine.js` after any change.
+- `tools/` - `build.js`; `make_puzzles.js` mines new puzzles from self-play; `merge_puzzles.js` adds them to `src/puzzles.txt` without repeats; `bot_ladder.js` checks that each bot beats the one below.
 - `packaging/` - Mac app: launcher script, Info.plist (holds the version), icon and `build_app.sh`. The launcher copies `index.html` to `~/Library/Application Support/ProjectCHESS` and opens it, in a Chrome app window if Chrome is installed.
 - `docs/screenshots/` - images used by the README.
-- `archive/v1-chessjs.html` - the first build (chess.js from a CDN, glyph pieces, count-up move timer). Kept for reference only. It was laggy; do not develop it further.
+- `archive/v1-chessjs.html` - the first prototype. Reference only.
 
-## Architecture of index.html
-- **Engine:** own mailbox/0x88 board in an `Int8Array(128)`. `gen()` makes pseudo-legal moves, `mk()` plays one and rejects it if the king is left in check, `un()` undoes it. Handles castling, en passant, promotion (auto-queen; the engine also generates knight promotions), check, mate, stalemate, 50-move and threefold repetition.
-- **Search:** `ab()` alpha-beta with check extension, `qs()` quiescence search, `an()` iterative deepening with a time limit and capture-first move ordering. Evaluation `ev()` is material plus centre control, pawn advancement and a few small bonuses.
-- **Bots:** table `LV` = `[depth, random-move chance, eval noise]` for the five levels labelled ~400, ~600, ~800, ~1000, ~1200. These labels are approximate and have never been calibrated against real ratings.
-- **Coach:** after each of the player's moves, `coach()` searches the position before the move (depth 3, 400 ms) and compares the played move to the best one. Loss in centipawns gives Best / Good / Inaccuracy / Mistake / Blunder, and the accuracy % uses `100*exp(-loss/300)`. On a blunder (loss >= 250, and rating estimate under 1100) it offers "Take back <move>" or "Keep <move> and play on". It also shows the opponent's best reply.
-- **Hints:** two presses. The first highlights the piece, the second the destination.
-- **Rating estimate:** Elo-style update, K = 40, against the bot's nominal rating. Starts at 400, goal 1000. Saved in `localStorage` under key `chess` (rating, finished lessons, bots beaten). A flagged clock counts as a loss.
-- **Clock:** 10:00 countdown that only runs on the player's turn, paused while the bot or coach thinks. Hits zero = loss on time.
-- **UI:** CSS grid board (`minmax(0,1fr)` rows and columns so squares stay even), pieces drawn as inline SVG (`SH` shapes, filled per colour), slide animation on moves, eval bar, red dot showing whose turn it is, training path card, coach log.
-- **Lessons:** `LS` array of 5 puzzles (free pieces, knight fork, back-rank mate, ladder mate, Scholar's mate pattern). Each has a FEN, the solution as `from+to`, a hint and a win message.
+## Rules to keep
+- One self-contained file, no dependencies, no network requests, works from `file://`.
+- Saved data lives in `localStorage` key `chess2` (see `Store` in `core.js`). The key `chess` belongs to version 1: it is read once to carry progress over and must never be changed or deleted. New fields need a default in `fresh()`.
+- Escape anything a user can type or import with `esc()` before putting it in HTML.
 
-## Known limits and untested spots
-- The engine runs on the main thread. The thinking budgets are short, but a Web Worker would make it fully non-blocking. This is the likeliest fix for any remaining choppiness.
-- Promotion is always to a queen.
-- Draws by insufficient material are not detected; such games end by repetition or the 50-move rule.
-- The tests cover the engine and lessons, not the UI.
-- Changing the bot level mid-game takes effect at once, including for the rating update.
-- Bot strength labels are guesses.
-- Only 5 lessons.
+## How it works
+- **Engine:** 0x88 board with piece lists, Zobrist hashing, transposition table, alpha-beta with null move, late move reductions, killer/history ordering, quiescence with static exchange evaluation, tapered evaluation. About a million positions a second.
+- **Workers:** `Brain.ask(name, {cmd, start, moves, opts})`. Each name is its own worker (`bot`, `coach`, `lab`, `rev0`-`rev3`). `Brain.cancel(name)` kills it, and its promise resolves to `null`, so callers must handle `null`. Without worker support it thinks briefly on the page.
+- **Stale answers:** every screen keeps a `tok` counter. Bump it on any change (take-back, new game, leaving) and compare after each `await`.
+- **Bots:** `skill` = `{d: depth, n: noise, b: chance of a careless move, t: ms}`. After changing any, run `node tools/bot_ladder.js 60 4`. The ratings are approximate and are not calibrated against humans.
+- **Coach:** `Coach.judge` compares win chances before and after a move; `Coach.explain` turns the engine's reply into words using `motifs.js`.
+- **Rating:** Elo, K = 40 for the first 20 games, then 24. Wins with hints or take-backs count half. Only games from the normal start position are rated.
+- **Reviews:** `getReview(game)` in `review.js` runs once per game and starts by itself when a bot game ends. It also stores `acc`, `ph` (accuracy by phase) and `k` (kinds of mistake, from `Coach.kind`), which feed Insights on the profile.
+- **Spaced repetition:** `GAPS` in `core.js` holds the days between reviews. Missed puzzles are in `pz.miss` and `pz.due`, openings in `lineDue`, each as `[box, next date]`.
+- **Daily plan:** `planCard()` in `app.js`; `dayLog()` counts what was done today.
+- **Screens:** `route()` calls a `page...` function, which sets `cur = {board, leave(), key(k)}`.
+
+## Known limits
+- Bot and puzzle ratings are estimates.
+- Puzzle ratings come from how deep the engine must look, not from human results.
+- The browser tests used during development are not in the repo; the test file covers everything except the interface.
 
 ## Backlog
-1. Move the engine into a Web Worker.
-2. More lessons: pins, skewers, discovered attacks, basic openings, king and pawn endgames, mate with king and queen.
-3. Promotion choice, move list with undo/redo, PGN export.
-4. Review mode: replay the finished game and list every blunder.
-5. Installable offline app (PWA).
-
-## State to know about
-- `gid` changes on every new game or lesson; delayed bot and coach callbacks go through `later()` so stale ones are dropped.
-- Each game is rated once (`G.rated`), even if the player undoes a finished game.
+1. More lessons, famous games and opening lines.
+2. Installable offline web app (PWA).
 
 ## Publishing
-GitHub Pages serves `index.html` from the root of the main branch, so a push to main updates the website. App users only get changes from a new release: raise both version values in `packaging/Info.plist`, update the zip name in the README, run `bash packaging/build_app.sh --zip`, and attach the zip to the release.
+GitHub Pages serves `index.html` from the root of the main branch, so a push to main updates the website. App users only get changes from a new release: run `node tools/build.js`, raise both version values in `packaging/Info.plist`, update the zip name in the README, run `bash packaging/build_app.sh --zip`, and attach the zip to the release.
